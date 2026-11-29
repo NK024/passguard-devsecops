@@ -1,0 +1,17 @@
+# Build output (Maven regenerates it)
+target/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Local secrets: never commit them
+.env
+
+# Scan reports generated locally
+*.sarif
+trivy-report.*
+
+# Personal study notes (not part of the project)
+STUDY-GUIDE.md

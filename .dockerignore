@@ -1,0 +1,8 @@
+# Files Docker does not need to build the image
+target/
+.git/
+.github/
+monitoring/
+*.md
+.idea/
+.vscode/

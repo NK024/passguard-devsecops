@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s        # Prometheus collects (scrapes) metrics every 5 seconds
+
+scrape_configs:
+  - job_name: 'passguard'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      # "passguard" is the container name: Docker's network resolves it
+      - targets: ['passguard:8080']

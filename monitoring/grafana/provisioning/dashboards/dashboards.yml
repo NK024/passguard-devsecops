@@ -1,0 +1,9 @@
+apiVersion: 1
+
+# Grafana loads every dashboard JSON found in this folder at startup
+providers:
+  - name: PassGuard
+    folder: PassGuard
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

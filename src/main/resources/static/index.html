@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PassGuard - Password Strength Checker</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0;
+               display: flex; justify-content: center; padding: 48px 16px; margin: 0; }
+        .card { background: #1e293b; border-radius: 12px; padding: 32px; width: 100%; max-width: 460px; }
+        h1 { margin: 0 0 4px; font-size: 1.6rem; }
+        p.sub { margin: 0 0 24px; color: #94a3b8; }
+        input { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 8px;
+                border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
+        button { margin-top: 12px; width: 100%; padding: 12px; border: 0; border-radius: 8px;
+                 background: #3b82f6; color: white; font-size: 1rem; cursor: pointer; }
+        .bar { height: 10px; border-radius: 5px; background: #334155; margin: 20px 0 8px; overflow: hidden; }
+        .fill { height: 100%; width: 0; transition: width .3s; }
+        .WEAK { background: #ef4444; } .MEDIUM { background: #f59e0b; } .STRONG { background: #22c55e; }
+        ul { padding-left: 20px; color: #cbd5e1; }
+        footer { margin-top: 24px; font-size: .8rem; color: #64748b; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>&#128272; PassGuard</h1>
+    <p class="sub">Check how strong your password is. Nothing is stored.</p>
+    <form id="form">
+        <input id="pwd" type="password" placeholder="Type a password" maxlength="128" autocomplete="off">
+        <button type="submit">Check</button>
+    </form>
+    <div class="bar"><div id="fill" class="fill"></div></div>
+    <strong id="label"></strong>
+    <ul id="tips"></ul>
+    <footer>Built with Spring Boot &middot; Scanned by Gitleaks, SonarCloud &amp; Trivy &middot; Monitored with Prometheus &amp; Grafana</footer>
+</div>
+<script>
+    document.getElementById("form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const res = await fetch("/api/password/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: document.getElementById("pwd").value })
+        });
+        const data = await res.json();
+        const fill = document.getElementById("fill");
+        fill.className = "fill " + data.strength;
+        fill.style.width = (data.score / 6 * 100) + "%";
+        document.getElementById("label").textContent = data.strength + " (" + data.score + "/6)";
+        const list = document.getElementById("tips");
+        list.innerHTML = "";
+        data.tips.forEach(t => { const li = document.createElement("li"); li.textContent = t; list.appendChild(li); });
+    });
+</script>
+</body>
+</html>

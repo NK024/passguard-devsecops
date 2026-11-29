@@ -1,0 +1,145 @@
+name: DevSecOps pipeline - PassGuard
+
+# When does the pipeline run? On every push and pull request to main.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# Least privilege: the workflow can only READ the repository
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: passguard
+
+jobs:
+  # ============================================================
+  # JOB 1 - Secrets: stop everything if a password/token is in the code
+  # ============================================================
+  secret-scan:
+    name: 1. Secret scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # Gitleaks scans EVERY commit, not only the last one
+
+      - name: Run Gitleaks scan
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false   # we upload the report ourselves below
+
+      - name: Upload Gitleaks report
+        if: always()              # upload the report even when leaks were found
+        uses: actions/upload-artifact@v7
+        with:
+          name: gitleaks-report
+          path: results.sarif
+          if-no-files-found: ignore
+
+  # ============================================================
+  # JOB 2 - Build, unit tests and code quality (SonarCloud)
+  # ============================================================
+  build-test-analyze:
+    name: 2. Build, test & SonarCloud
+    needs: secret-scan            # runs only if no secret was found
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0          # SonarCloud uses history to detect "new code"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven            # reuse downloaded dependencies between runs
+
+      - name: Compile, run unit tests and measure coverage
+        run: mvn -B verify
+
+      - name: SonarCloud analysis + Quality Gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+          -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+          -Dsonar.qualitygate.wait=true
+
+  # ============================================================
+  # JOB 3 - Docker: build, test, scan (Trivy) and publish
+  # ============================================================
+  docker:
+    name: 3. Docker build, Trivy scan & push
+    needs: build-test-analyze
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build Docker image
+        run: docker build -t $IMAGE_NAME:ci .
+
+      - name: Test the container (it must really answer)
+        run: |
+          docker run -d --name passguard-test -p 8080:8080 $IMAGE_NAME:ci
+          # wait up to 60 seconds for the app to start
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8080/actuator/health | grep -q UP; then echo "App is UP"; break; fi
+            sleep 2
+          done
+          curl -fs http://localhost:8080/actuator/health | grep -q UP
+          curl -fs -X POST http://localhost:8080/api/password/check \
+               -H "Content-Type: application/json" -d '{"password":"abc"}' | grep -q WEAK
+          echo "API answers correctly"
+          docker rm -f passguard-test
+
+      - name: Trivy scan - security gate (fails on HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: passguard:ci
+          format: 'table'
+          exit-code: '1'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+
+      - name: Trivy scan - full report
+        if: always()
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: passguard:ci
+          format: 'json'
+          output: 'trivy-report.json'
+          exit-code: '0'
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-report
+          path: trivy-report.json
+          if-no-files-found: ignore
+
+      # Publishing happens only on a real push to main, never on a pull request
+      - name: Login to Docker Hub
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tag and push image (latest + commit id)
+        if: github.event_name == 'push'
+        run: |
+          IMAGE=${{ secrets.DOCKERHUB_USERNAME }}/$IMAGE_NAME
+          docker tag $IMAGE_NAME:ci $IMAGE:latest
+          docker tag $IMAGE_NAME:ci $IMAGE:${GITHUB_SHA::7}
+          docker push $IMAGE:latest
+          docker push $IMAGE:${GITHUB_SHA::7}
