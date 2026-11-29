@@ -18,6 +18,7 @@
         .fill { height: 100%; width: 0; transition: width .3s; }
         .WEAK { background: #ef4444; } .MEDIUM { background: #f59e0b; } .STRONG { background: #22c55e; }
         ul { padding-left: 20px; color: #cbd5e1; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         footer { margin-top: 24px; font-size: .8rem; color: #64748b; }
     </style>
 </head>
@@ -26,6 +27,7 @@
     <h1>&#128272; PassGuard</h1>
     <p class="sub">Check how strong your password is. Nothing is stored.</p>
     <form id="form">
+        <label for="pwd" class="sr-only">Password to check</label>
         <input id="pwd" type="password" placeholder="Type a password" maxlength="128" autocomplete="off">
         <button type="submit">Check</button>
     </form>
