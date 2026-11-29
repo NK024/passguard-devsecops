@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0          # Gitleaks scans EVERY commit, not only the last one
 
       - name: Run Gitleaks scan
-        uses: gitleaks/gitleaks-action@v3
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false   # we upload the report ourselves below
@@ -102,7 +102,7 @@ jobs:
           docker rm -f passguard-test
 
       - name: Trivy scan - security gate (fails on HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: passguard:ci
           format: 'table'
@@ -112,7 +112,7 @@ jobs:
 
       - name: Trivy scan - full report
         if: always()
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: passguard:ci
           format: 'json'
@@ -130,15 +130,18 @@ jobs:
       # Publishing happens only on a real push to main, never on a pull request
       - name: Login to Docker Hub
         if: github.event_name == 'push'
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Tag and push image (latest + commit id)
         if: github.event_name == 'push'
+        # The secret goes through an env variable, never pasted into the script
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
         run: |
-          IMAGE=${{ secrets.DOCKERHUB_USERNAME }}/$IMAGE_NAME
+          IMAGE=$DOCKERHUB_USERNAME/$IMAGE_NAME
           docker tag $IMAGE_NAME:ci $IMAGE:latest
           docker tag $IMAGE_NAME:ci $IMAGE:${GITHUB_SHA::7}
           docker push $IMAGE:latest
