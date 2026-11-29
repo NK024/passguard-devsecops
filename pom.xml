@@ -21,7 +21,11 @@
     <properties>
         <java.version>21</java.version>
         <!-- SonarCloud reads code coverage from the JaCoCo report -->
+        <!-- Public identifiers (visible in the SonarCloud URL): not secrets.
+             Only SONAR_TOKEN is secret, and it stays in GitHub Secrets. -->
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>nk024</sonar.organization>
+        <sonar.projectKey>NK024_passguard-devsecops</sonar.projectKey>
         <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 

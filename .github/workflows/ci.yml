@@ -65,12 +65,12 @@ jobs:
         run: mvn -B verify
 
       - name: SonarCloud analysis + Quality Gate
+        # organization and projectKey are in pom.xml (public values);
+        # only the token is secret
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
           mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
-          -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
-          -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
           -Dsonar.qualitygate.wait=true
 
   # ============================================================
