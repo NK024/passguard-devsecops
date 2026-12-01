@@ -21,7 +21,8 @@ public class PasswordStrengthService {
     private static final Set<String> COMMON_PASSWORDS = Set.of(
             "123456", "123456789", "12345678", "password", "password1", "qwerty",
             "azerty", "111111", "000000", "abc123", "iloveyou", "admin",
-            "welcome", "motdepasse", "sunshine", "football");
+            "welcome", "motdepasse", "sunshine", "football","tunisie2024", "bonjour123", "espoir2025");
+
 
     private final MeterRegistry meterRegistry;
 

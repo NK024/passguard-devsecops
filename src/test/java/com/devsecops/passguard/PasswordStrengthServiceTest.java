@@ -33,6 +33,16 @@ class PasswordStrengthServiceTest {
     }
 
     @Test
+    void tunisianCommonPasswordGetsZero() {
+        PasswordReport report = service.evaluate("Tunisie2024");
+        assertEquals(0, report.score());
+        assertEquals(Strength.WEAK, report.strength());
+    }
+
+
+    
+
+    @Test
     void mediumPassword() {
         PasswordReport report = service.evaluate("Sunflower22");
         assertEquals(Strength.MEDIUM, report.strength());
